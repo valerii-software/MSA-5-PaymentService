@@ -1,0 +1,62 @@
+@startuml
+title Payment State Machine - OrchestrPay
+
+[*] --> NEW
+
+state "NEW" as NEW <<processing>> : Платеж создан, данные зафиксированы
+state "DEBITING" as DEBITING <<processing>> : Списание средств со счета клиента
+state "DEBITED" as DEBITED <<processing>> : Средства успешно списаны
+state "FRAUD_CHECK" as FRAUD_CHECK <<pending>> : Антифрод-проверка (внутренние правила + внешние провайдеры)
+state "MANUAL_REVIEW" as MANUAL_REVIEW <<pending>> : Ручная проверка оператором (таймаут: 20 мин)
+state "TRANSFERRING" as TRANSFERRING <<processing>> : Перевод средств контрагенту
+state "COMPLETED" as COMPLETED <<success>> : Платеж успешно завершен
+state "REFUNDING" as REFUNDING <<processing>> : Возврат средств клиенту
+state "REFUNDED" as REFUNDED <<processing>> : Средства возвращены
+state "CANCELLED" as CANCELLED <<failure>> : Платеж отменен
+state "FAILED" as FAILED <<failure>> : Ошибка при списании
+
+NEW --> DEBITING : Инициировано списание средств
+
+DEBITING --> DEBITED : Списание успешно
+DEBITING --> FAILED : Ошибка списания (недостаточно средств, технический сбой)
+
+DEBITED --> FRAUD_CHECK : Отправка на антифрод-проверку
+
+FRAUD_CHECK --> TRANSFERRING : APPROVE
+FRAUD_CHECK --> REFUNDING : REJECT
+FRAUD_CHECK --> MANUAL_REVIEW : MANUAL_REVIEW
+
+MANUAL_REVIEW --> TRANSFERRING : Оператор: APPROVE
+MANUAL_REVIEW --> REFUNDING : Оператор: REJECT
+MANUAL_REVIEW --> TRANSFERRING : Cut-off-time истек (разрешено по умолчанию)
+
+TRANSFERRING --> COMPLETED : Перевод выполнен
+
+REFUNDING --> REFUNDED : Возврат выполнен
+REFUNDED --> CANCELLED : Платеж отменен
+
+COMPLETED --> [*]
+CANCELLED --> [*]
+FAILED --> [*]
+
+note right of MANUAL_REVIEW
+  Оператор должен принять решение
+  в течение 20 минут.
+  При истечении cut-off-time
+  транзакция разрешается автоматически.
+end note
+
+note right of COMPLETED
+  Уведомление клиенту
+  отправляется при переходе
+  в финальные состояния:
+  COMPLETED, CANCELLED, FAILED
+end note
+
+note left of REFUNDING
+  Уведомление в службу
+  безопасности при отклонении
+  по результатам FRAUD_CHECK
+end note
+
+@enduml
