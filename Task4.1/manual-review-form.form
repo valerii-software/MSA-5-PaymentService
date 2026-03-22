@@ -1,0 +1,53 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.3.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.20.0"
+  },
+  "schemaVersion": 15,
+  "id": "manual-review-form",
+  "components": [
+    {
+      "label": "Payment ID",
+      "type": "textfield",
+      "id": "Field_PaymentId",
+      "key": "paymentId",
+      "readonly": true
+    },
+    {
+      "label": "Amount",
+      "type": "number",
+      "id": "Field_Amount",
+      "key": "amount",
+      "readonly": true
+    },
+    {
+      "label": "Payer ID",
+      "type": "textfield",
+      "id": "Field_PayerId",
+      "key": "payerId",
+      "readonly": true
+    },
+    {
+      "label": "Review Result",
+      "type": "select",
+      "id": "Field_ReviewResult",
+      "key": "reviewResult",
+      "validate": {
+        "required": true
+      },
+      "values": [
+        {
+          "label": "Approve",
+          "value": "APPROVE"
+        },
+        {
+          "label": "Reject",
+          "value": "REJECT"
+        }
+      ]
+    }
+  ],
+  "type": "default"
+}

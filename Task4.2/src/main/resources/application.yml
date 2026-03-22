@@ -1,0 +1,9 @@
+server:
+  port: 8080
+
+zeebe:
+  client:
+    broker:
+      gateway-address: zeebe:26500
+    security:
+      plaintext: true
