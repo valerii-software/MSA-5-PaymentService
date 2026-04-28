@@ -1,0 +1,74 @@
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.18
+    environment:
+      - discovery.type=single-node
+      - cluster.name=elasticsearch
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elastic-data:/var/lib/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  zeebe:
+    image: camunda/zeebe:8.3.4
+    environment:
+      - ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_CLASSNAME=io.camunda.zeebe.exporter.ElasticsearchExporter
+      - ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_URL=http://elasticsearch:9200
+      - ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_BULK_SIZE=1
+      - JAVA_TOOL_OPTIONS=-Xms512m -Xmx512m
+    ports:
+      - "26500:26500"
+      - "9600:9600"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  tasklist:
+    image: camunda/tasklist:8.3.4
+    environment:
+      - CAMUNDA_TASKLIST_ZEEBE_GATEWAYADDRESS=zeebe:26500
+      - CAMUNDA_TASKLIST_ELASTICSEARCH_URL=http://elasticsearch:9200
+      - CAMUNDA_TASKLIST_ZEEBEELASTICSEARCH_URL=http://elasticsearch:9200
+      - CAMUNDA_TASKLIST_CSRFPREVENTIONENABLED=false
+      - SPRING_PROFILES_ACTIVE=dev-data
+    ports:
+      - "8082:8080"
+    restart: on-failure
+    depends_on:
+      - zeebe
+      - elasticsearch
+
+  operate:
+    image: camunda/operate:8.3.4
+    environment:
+      - CAMUNDA_OPERATE_ZEEBE_GATEWAYADDRESS=zeebe:26500
+      - CAMUNDA_OPERATE_ELASTICSEARCH_URL=http://elasticsearch:9200
+      - CAMUNDA_OPERATE_ZEEBEELASTICSEARCH_URL=http://elasticsearch:9200
+      - SPRING_PROFILES_ACTIVE=dev-data
+    ports:
+      - "8081:8080"
+    restart: on-failure
+    depends_on:
+      - zeebe
+      - elasticsearch
+
+  payment-orchestrator:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - ZEEBE_CLIENT_BROKER_GATEWAYADDRESS=zeebe:26500
+      - ZEEBE_CLIENT_SECURITY_PLAINTEXT=true
+    restart: on-failure
+    depends_on:
+      - zeebe
+
+volumes:
+  elastic-data:
